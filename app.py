@@ -17,8 +17,48 @@ ZEME = sorted(SAZBY, key=lambda z: (z == "Ostatní země", z))
 MENY = ["CZK", "EUR", "USD", "GBP", "CHF", "PLN", "HUF", "RON", "TRY", "UAH", "MDL", "SEK", "NOK", "DKK", "JPY"]
 
 
-# ------------------------------------------------------------------ demo data
+# ------------------------------------------------------------------ demo / prázdný formulář
+HLAVICKA_DEMO = {
+    "jmeno": "Jan Novák", "firma": "Ukázková s.r.o.", "zakazka": "", "ucel": "Kontrola polí",
+    "doprava": "služební auto", "ucet": "stejný jako pro výplatu",
+    "zac_den": date(2026, 9, 29), "zac_cas": time(12, 0), "kon_den": date(2026, 10, 10), "kon_cas": time(17, 0),
+    "misto_zac": "Praha", "misto_kon": "Praha",
+}
+EDITORY = ("useky", "zalohy", "vydaje", "dny")
+
+
+def _vycisti_editory() -> None:
+    for k in EDITORY:
+        st.session_state.pop(k, None)
+    for k in [k for k in st.session_state if str(k).startswith("kurzy_")]:
+        del st.session_state[k]
+
+
+def prazdny_formular() -> None:
+    _vycisti_editory()
+    dnes = date.today()
+    st.session_state.update({
+        "jmeno": "", "firma": "", "zakazka": "", "ucel": "", "doprava": "", "ucet": "",
+        "zac_den": dnes, "zac_cas": time(8, 0), "kon_den": dnes, "kon_cas": time(18, 0),
+        "misto_zac": "", "misto_kon": "",
+        "useky_init": pd.DataFrame({"Země": pd.Series(dtype="object"),
+                                    "Vstup do země": pd.Series(dtype="datetime64[ns]"),
+                                    "Výstup ze země": pd.Series(dtype="datetime64[ns]")}),
+        "zalohy_init": pd.DataFrame({"Datum": pd.Series(dtype="datetime64[ns]"), "Měna": pd.Series(dtype="object"),
+                                     "Částka": pd.Series(dtype="float"), "Poznámka": pd.Series(dtype="object")}),
+        "vydaje_init": pd.DataFrame({"Datum": pd.Series(dtype="datetime64[ns]"), "Popis": pd.Series(dtype="object"),
+                                     "Doklad č.": pd.Series(dtype="object"), "Měna": pd.Series(dtype="object"),
+                                     "Částka": pd.Series(dtype="float"), "Účtovat": pd.Series(dtype="bool"),
+                                     "Mám doklad": pd.Series(dtype="bool")}),
+        "jidla": {},
+        "rezim": "prazdny",
+    })
+
+
 def demo_data() -> None:
+    _vycisti_editory()
+    st.session_state.update(HLAVICKA_DEMO)
+    st.session_state.rezim = "demo"
     st.session_state.useky_init = pd.DataFrame({
         "Země": ["Polsko", "Ukrajina", "Polsko"],
         "Vstup do země": pd.to_datetime(["2026-09-29 16:30", "2026-09-30 04:00", "2026-10-10 09:00"]),
@@ -57,24 +97,32 @@ def jen_datum(x):
 # ------------------------------------------------------------------ hlavička
 st.title("🧳 Vyúčtování zahraniční pracovní cesty")
 st.caption("Stravné podle § 170 ZP a sazeb vyhlášky č. 489/2025 Sb., kurzy ČNB ke dni nástupu cesty "
-           "se stahují automaticky. Předvyplněná jsou ukázková data – stačí je přepsat.")
+           "se stahují automaticky.")
+
+if st.session_state.rezim == "demo":
+    c1, c2 = st.columns([3, 1], vertical_alignment="center")
+    c1.info("👀 Prohlížíš si **ukázkovou cestu** (smyšlený zaměstnanec, skutečné sazby a kurzy ČNB). "
+            "Můžeš v ní cokoli změnit, nebo začít od nuly.")
+    c2.button("✏️ Začít s prázdným formulářem", on_click=prazdny_formular, type="primary", width="stretch")
+else:
+    st.button("↺ Načíst ukázkovou cestu", on_click=demo_data)
 
 st.subheader("1. Zaměstnanec a cesta")
 c1, c2, c3 = st.columns(3)
-jmeno = c1.text_input("Jméno a příjmení", "Jan Novák")
-firma = c2.text_input("Středisko / firma", "Ukázková s.r.o.")
-zakazka = c3.text_input("Číslo zakázky / VS", "")
-ucel = c1.text_input("Účel cesty", "Kontrola polí")
-doprava = c2.text_input("Dopravní prostředek", "služební auto")
-ucet = c3.text_input("Číslo účtu pro doplatek", "stejný jako pro výplatu")
+jmeno = c1.text_input("Jméno a příjmení", key="jmeno")
+firma = c2.text_input("Středisko / firma", key="firma")
+zakazka = c3.text_input("Číslo zakázky / VS", key="zakazka")
+ucel = c1.text_input("Účel cesty", key="ucel")
+doprava = c2.text_input("Dopravní prostředek", key="doprava")
+ucet = c3.text_input("Číslo účtu pro doplatek", key="ucet")
 
 c1, c2, c3, c4 = st.columns(4)
-zac_den = c1.date_input("Začátek cesty", date(2026, 9, 29), format="DD.MM.YYYY")
-zac_cas = c2.time_input("Čas začátku", time(12, 0))
-kon_den = c3.date_input("Konec cesty", date(2026, 10, 10), format="DD.MM.YYYY")
-kon_cas = c4.time_input("Čas konce", time(17, 0))
-misto_zac = c1.text_input("Místo zahájení", "Praha")
-misto_kon = c2.text_input("Místo ukončení", "Praha")
+zac_den = c1.date_input("Začátek cesty", key="zac_den", format="DD.MM.YYYY")
+zac_cas = c2.time_input("Čas začátku", key="zac_cas")
+kon_den = c3.date_input("Konec cesty", key="kon_den", format="DD.MM.YYYY")
+kon_cas = c4.time_input("Čas konce", key="kon_cas")
+misto_zac = c1.text_input("Místo zahájení", key="misto_zac")
+misto_kon = c2.text_input("Místo ukončení", key="misto_kon")
 zacatek = datetime.combine(zac_den, zac_cas)
 konec = datetime.combine(kon_den, kon_cas)
 
@@ -223,9 +271,3 @@ st.download_button(
     type="primary", disabled=not useky,
 )
 
-st.divider()
-if st.button("↺ Obnovit ukázková data"):
-    for k in ("useky", "zalohy", "vydaje", "dny"):
-        st.session_state.pop(k, None)
-    demo_data()
-    st.rerun()
