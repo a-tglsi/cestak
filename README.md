@@ -92,4 +92,4 @@ Aplikace je předvyplněná ukázkovými daty (smyšlený zaměstnanec, reálné
 
 ---
 
-**Autorka:** Adéla Tölgyesi · [LinkedIn] · adela.tolgyesi@outlook.com
+**Autorka:** Adéla Tölgyesi  adela.tolgyesi@outlook.com
