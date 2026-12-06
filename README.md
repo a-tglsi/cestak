@@ -1,3 +1,4 @@
+[README.md](https://github.com/user-attachments/files/35949175/README.md)
 # 🧳 Cesťák – vyúčtování zahraniční pracovní cesty
 
 Webová aplikace, která spočítá vyúčtování zahraniční pracovní cesty podle zákoníku práce, sama stáhne kurzy ČNB a vygeneruje PDF k podpisu včetně čestného prohlášení.
@@ -16,13 +17,19 @@ Vyúčtování zahraniční cesty patří k nejotravnějším papírům v kancel
 - **Výdaje jsou v několika měnách** a všechno se musí přepočítat kurzem ČNB ke dni nástupu cesty (§ 183 ZP). Méně obvyklé měny (UAH, MDL) ČNB vyhlašuje jen měsíčně.
 - **Výdaje bez účtenky** se musí doložit čestným prohlášením.
 
-Ručně to trvalo [X minut] na jednu cestu a chybám se dalo vyhnout jen těžko.
+Zaměstnanec vyplnil cestovní příkaz a veškeré počítání pak zůstalo na účetní. Musela rozpočítat, kolik hodin byl zaměstnanec v které zemi, dohledat sazby z vyhlášky, kurzy ČNB ke dni nástupu cesty a ručně přepočítat zálohy a výdaje v různých měnách.
 
 ## Vývoj: Excel → aplikace
 
-**1. verze: Excel s VBA makrem.** Nejdřív jsem postavila šablonu v Excelu: výpočet stravného po dnech přes vzorce, makro, které stahovalo kurzy z API ČNB, a automaticky generované čestné prohlášení. Šablonu jsme v práci používali na [počet] cest. Excel ale vyžaduje povolená makra, při vkládání řádků se rozbíjí vzorce a nedá se snadno sdílet.
+**1. verze: Excel s VBA makrem.** Nejdřív jsem postavila šablonu v Excelu: výpočet stravného po dnech přes vzorce, makro, které stahovalo kurzy z API ČNB, a automaticky generované čestné prohlášení. Šablonu jsme používali v práci. Excel ale vyžaduje povolená makra, při vkládání řádků se rozbíjí vzorce a nedá se snadno sdílet.
 
 **2. verze: tahle aplikace.** Celou logiku jsem přepsala do Pythonu. Výpočty jsou oddělené od UI a pokryté testy, které ověřují, že aplikace dává **na korunu stejné výsledky jako původní Excel**.
+
+## Výsledek
+
+- **Účetní už nic nepočítá.** Dostane hotové vyúčtování se stravným po dnech, kurzy ČNB a finálním saldem, které jen zaúčtuje a vyplatí.
+- **Výpočet je pokaždé stejný** a jde ho zpětně zkontrolovat, protože u každého dne je vidět rozhodující stát, počet hodin a nárok.
+- **Čestné prohlášení** pro výdaje bez dokladu vznikne automaticky.
 
 ## Co aplikace umí
 
