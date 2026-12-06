@@ -2,7 +2,7 @@
 
 Webová aplikace, která spočítá vyúčtování zahraniční pracovní cesty podle zákoníku práce, sama stáhne kurzy ČNB a vygeneruje PDF k podpisu včetně čestného prohlášení.
 
-**▶ Živé demo:** [doplň odkaz ze Streamlit Cloudu]
+**▶ Živé demo:** https://cestak-vyuctovani.streamlit.app
 
 ![Zadání cesty](docs/01-zadani-cesty.png)
 
