@@ -13,7 +13,7 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from .calc import Usek, Vydaj, Vysledek, Zaloha, bez_dokladu
 
@@ -23,7 +23,7 @@ pdfmetrics.registerFont(TTFont("DejaVu-Bold", str(FONT_DIR / "DejaVuSans-Bold.tt
 
 ZAKLAD = ParagraphStyle("zaklad", fontName="DejaVu", fontSize=9, leading=12)
 NADPIS = ParagraphStyle("nadpis", parent=ZAKLAD, fontName="DejaVu-Bold", fontSize=15, leading=19, spaceAfter=4)
-SEKCE = ParagraphStyle("sekce", parent=ZAKLAD, fontName="DejaVu-Bold", fontSize=10.5, spaceBefore=10, spaceAfter=4)
+SEKCE = ParagraphStyle("sekce", parent=ZAKLAD, fontName="DejaVu-Bold", fontSize=10.5, spaceBefore=7, spaceAfter=3)
 STRED = ParagraphStyle("stred", parent=NADPIS, alignment=TA_CENTER)
 
 AKCENT = colors.HexColor("#1f4e79")
@@ -72,8 +72,8 @@ def _tabulka(data, sirky, zarovnat_vpravo_od: int | None = None, souhrn: bool = 
         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, SVETLA]),
         ("GRID", (0, 0), (-1, -1), 0.3, colors.HexColor("#b8c4d0")),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("TOPPADDING", (0, 0), (-1, -1), 3),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+        ("TOPPADDING", (0, 0), (-1, -1), 2),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
     ]
     if zarovnat_vpravo_od is not None:
         styl.append(("ALIGN", (zarovnat_vpravo_od, 1), (-1, -1), "RIGHT"))
@@ -88,7 +88,7 @@ def _tabulka(data, sirky, zarovnat_vpravo_od: int | None = None, souhrn: bool = 
 def vytvor_pdf(h: Hlavicka, useky: list[Usek], zalohy: list[Zaloha], vydaje: list[Vydaj], v: Vysledek) -> bytes:
     buf = BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm,
-                            topMargin=16 * mm, bottomMargin=16 * mm,
+                            topMargin=13 * mm, bottomMargin=13 * mm,
                             title="Vyúčtování zahraniční pracovní cesty", author=h.jmeno)
     p: list = [Paragraph("Vyúčtování zahraniční pracovní cesty", NADPIS)]
 
@@ -141,23 +141,24 @@ def vytvor_pdf(h: Hlavicka, useky: list[Usek], zalohy: list[Zaloha], vydaje: lis
                   "Ano" if x.uctovat else "Ne", "Ano" if x.doklad else "Ne"] for x in vydaje]
         p.append(_tabulka(data, [22, 50, 26, 14, 28, 17, 17], zarovnat_vpravo_od=4, vlevo=(5, 6)))
 
-    # 5. souhrn
-    p.append(Paragraph("Souhrn a finální saldo (kurz ČNB ke dni nástupu cesty)", SEKCE))
+    # 5. souhrn – drží se pohromadě s podpisem, aby podpis nezůstal sám na další stránce
+    blok: list = [Paragraph("Souhrn a finální saldo (kurz ČNB ke dni nástupu cesty)", SEKCE)]
     data = [["Měna", "Kurz", "Stravné", "Výdaje", "Zálohy", "Saldo v měně", "Saldo v CZK"]]
     for r in v.souhrn:
         data.append([r.mena, _c(r.kurz, 5), _c(r.stravne), _c(r.vydaje), _c(r.zalohy), _c(r.saldo), _c(r.saldo_czk)])
     data.append(["CELKEM", "", "", "", "", "", f"{_c(v.celkem_czk)} Kč"])
-    p.append(_tabulka(data, [18, 22, 24, 26, 24, 28, 32], zarovnat_vpravo_od=1, souhrn=True))
+    blok.append(_tabulka(data, [18, 22, 24, 26, 24, 28, 32], zarovnat_vpravo_od=1, souhrn=True))
     vysvetleni = ("Firma doplatí zaměstnanci" if v.celkem_czk > 0 else
                   "Zaměstnanec vrací firmě" if v.celkem_czk < 0 else "Vyrovnáno")
-    p.append(Spacer(1, 4))
-    p.append(Paragraph(f"<b>{vysvetleni}: {_c(abs(v.celkem_czk))} Kč</b>", ZAKLAD))
+    blok.append(Spacer(1, 4))
+    blok.append(Paragraph(f"<b>{vysvetleni}: {_c(abs(v.celkem_czk))} Kč</b>", ZAKLAD))
 
-    p.append(Spacer(1, 14))
+    blok.append(Spacer(1, 12))
     podpis = Table([[f"Datum vyúčtování: {_d(h.datum_vyuctovani)}", "Podpis zaměstnance: ____________________"]],
                    colWidths=[87 * mm, 87 * mm])
     podpis.setStyle(TableStyle([("FONT", (0, 0), (-1, -1), "DejaVu", 9)]))
-    p.append(podpis)
+    blok.append(podpis)
+    p.append(KeepTogether(blok))
 
     # 6. čestné prohlášení
     bez = bez_dokladu(vydaje)
