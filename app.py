@@ -47,6 +47,13 @@ def prazdne_na_none(x):
     return None if pd.isna(x) else x
 
 
+def jen_datum(x):
+    """Z hodnoty z tabulky udělá čisté datum (bez 00:00)."""
+    if x is None or pd.isna(x):
+        return None
+    return pd.Timestamp(x).date()
+
+
 # ------------------------------------------------------------------ hlavička
 st.title("🧳 Vyúčtování zahraniční pracovní cesty")
 st.caption("Stravné podle § 170 ZP a sazeb vyhlášky č. 489/2025 Sb., kurzy ČNB ke dni nástupu cesty "
@@ -106,7 +113,7 @@ zalohy_df = st.data_editor(
         "Částka": st.column_config.NumberColumn(min_value=0, format="%.2f"),
     },
 )
-zalohy = [Zaloha(r["Měna"], float(r["Částka"]), prazdne_na_none(r["Datum"]), r["Poznámka"] or "")
+zalohy = [Zaloha(r["Měna"], float(r["Částka"]), jen_datum(r["Datum"]), r["Poznámka"] or "")
           for _, r in zalohy_df.iterrows() if not pd.isna(r["Měna"]) and not pd.isna(r["Částka"])]
 
 st.subheader("4. Výdaje")
@@ -123,7 +130,7 @@ vydaje_df = st.data_editor(
     },
 )
 vydaje = [Vydaj(r["Popis"] or "", r["Měna"], float(r["Částka"]), bool(r["Účtovat"]), bool(r["Mám doklad"]),
-                prazdne_na_none(r["Datum"]), r["Doklad č."] or "")
+                jen_datum(r["Datum"]), r["Doklad č."] or "")
           for _, r in vydaje_df.iterrows() if not pd.isna(r["Měna"]) and not pd.isna(r["Částka"])]
 
 
