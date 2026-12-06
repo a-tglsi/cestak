@@ -1,4 +1,3 @@
-[README.md](https://github.com/user-attachments/files/35949175/README.md)
 # 🧳 Cesťák – vyúčtování zahraniční pracovní cesty
 
 Webová aplikace, která spočítá vyúčtování zahraniční pracovní cesty podle zákoníku práce, sama stáhne kurzy ČNB a vygeneruje PDF k podpisu včetně čestného prohlášení.
